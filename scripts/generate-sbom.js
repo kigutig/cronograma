@@ -22,10 +22,30 @@ const lock = JSON.parse(fs.readFileSync(lockPath, 'utf-8'));
 const components = [];
 const packages = lock.packages || {};
 
+// Constrói Package URL (purl) em conformidade com a especificação oficial de purl para npm
+function toPackageUrl(name, version) {
+  const encVersion = encodeURIComponent(version);
+  if (name.startsWith('@')) {
+    const slashIdx = name.indexOf('/');
+    if (slashIdx !== -1) {
+      const scope = encodeURIComponent(name.slice(0, slashIdx));
+      const pkg = encodeURIComponent(name.slice(slashIdx + 1));
+      return `pkg:npm/${scope}/${pkg}@${encVersion}`;
+    }
+  }
+  return `pkg:npm/${encodeURIComponent(name)}@${encVersion}`;
+}
+
+function extractPackageName(pkgKey, pkgData) {
+  if (pkgData?.name) return pkgData.name;
+  const parts = pkgKey.split('node_modules/');
+  return parts[parts.length - 1] || pkgKey;
+}
+
 for (const [pkgKey, pkgData] of Object.entries(packages)) {
   if (!pkgKey || pkgKey === '') continue; // Skip root package
 
-  const name = pkgData.name || pkgKey.replace(/^node_modules\//, '');
+  const name = extractPackageName(pkgKey, pkgData);
   const version = pkgData.version || '0.0.0';
   const license = pkgData.license || 'UNLICENSED';
 
@@ -33,7 +53,7 @@ for (const [pkgKey, pkgData] of Object.entries(packages)) {
     type: 'library',
     name,
     version,
-    purl: `pkg:npm/${name.startsWith('@') ? name.replace('/', '%2F') : name}@${version}`,
+    purl: toPackageUrl(name, version),
     licenses: [
       {
         license: {
@@ -82,3 +102,4 @@ const sbom = {
 
 fs.writeFileSync(outPath, JSON.stringify(sbom, null, 2), 'utf-8');
 console.log(`✅ SBOM CycloneDX 1.5 gerado com sucesso em: ${outPath} (${components.length} componentes catalogados)`);
+
