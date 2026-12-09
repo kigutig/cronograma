@@ -57,4 +57,17 @@ describe('Unit Tests: RBAC e Gerenciamento de Tema (auth.js)', () => {
     window.closeModal('testModal');
     expect(modal.classList.contains('show')).toBe(false);
   });
+
+  it('enterGuestMode(), isGuestMode() e clearGuestMode() devem gerenciar o modo visitante na sessionStorage', () => {
+    sessionStorage.clear();
+    expect(window.isGuestMode()).toBe(false);
+
+    window.enterGuestMode();
+    expect(window.isGuestMode()).toBe(true);
+    expect(sessionStorage.getItem('sda-guest')).toBe('1');
+
+    window.clearGuestMode();
+    expect(window.isGuestMode()).toBe(false);
+    expect(sessionStorage.getItem('sda-guest')).toBeNull();
+  });
 });

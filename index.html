@@ -143,6 +143,30 @@
       margin-top: 4px;
     }
 
+    .btn-guest {
+      width: 100%; justify-content: center;
+      padding: 11px 14px;
+      font-size: 14px; font-weight: 500;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      border-radius: var(--r-md);
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: all var(--t-fast);
+    }
+    .btn-guest:hover {
+      border-color: var(--primary);
+      color: var(--text-1);
+      background: var(--bg-elevated);
+    }
+    .guest-hint {
+      font-size: 12px;
+      color: var(--text-3);
+      text-align: center;
+      margin-top: -6px;
+    }
+
     /* Error / Success */
     .login-error, .login-success {
       display: none;
@@ -291,6 +315,17 @@
               style="display:none;border-color:rgba(255,255,255,.3);border-top-color:#fff;width:16px;height:16px;"></span>
           </button>
         </form>
+
+        <div class="form-divider">ou</div>
+
+        <button id="guestBtn" type="button" class="btn-guest" onclick="handleGuestLogin()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          Entrar como Visitante
+        </button>
+        <p class="guest-hint">Apenas visualização do quadro de cronograma.</p>
       </div>
 
       <!-- ── PAINEL CADASTRO ── -->
@@ -436,6 +471,7 @@
     // ── LOGIN ──────────────────────────────────────────────────
     async function handleLogin(e) {
       e.preventDefault();
+      clearGuestMode();
       const email    = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPassword').value;
       const btn      = document.getElementById('loginBtn');
@@ -475,9 +511,16 @@
       window.location.href = 'app.html';
     }
 
+    // ── VISITANTE ──────────────────────────────────────────────
+    function handleGuestLogin() {
+      enterGuestMode();
+      window.location.href = 'app.html';
+    }
+
     // ── CADASTRO ───────────────────────────────────────────────
     async function handleRegister(e) {
       e.preventDefault();
+      clearGuestMode();
       const nome     = document.getElementById('regNome').value.trim();
       const email    = document.getElementById('regEmail').value.trim();
       const password = document.getElementById('regPassword').value;

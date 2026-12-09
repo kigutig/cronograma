@@ -74,5 +74,31 @@ test.describe('E2E: Tela de Autenticação (index.html)', () => {
     const themeAttr = await page.getAttribute('html', 'data-theme');
     expect(themeAttr).toBe('dark');
   });
+
+  test('deve exibir botão Entrar como Visitante e acessar o quadro apenas em modo leitura', async ({ page }) => {
+    const guestBtn = page.locator('#guestBtn');
+    await expect(guestBtn).toBeVisible();
+    await expect(guestBtn).toContainText('Entrar como Visitante');
+
+    // Injeta dados mockados para validar o comportamento somente leitura em app.html
+    await page.addInitScript(() => {
+      window.__mockRows = [
+        { id: 'v1', pedido: '8001', cliente: 'Academia Visitante', motorista: 'Carlos', rota: 'Centro', placa: 'VIS-1234', data: '2026-12-10', status: 'Agendado', frete: 'CIF' }
+      ];
+      window.__mockAguardando = [];
+    });
+
+    await guestBtn.click();
+    await page.waitForURL('**/app.html');
+
+    await expect(page.locator('#userName')).toHaveText('Visitante');
+    await expect(page.locator('#userRoleBadge')).toHaveText('Visitante');
+    await expect(page.locator('#btnNovo')).toBeHidden();
+    await expect(page.locator('#adminLink')).toBeHidden();
+    await expect(page.locator('#jarvisBtn')).toBeHidden();
+    await expect(page.locator('#cronogramaBody')).toContainText('Academia Visitante');
+    await expect(page.locator('#cronogramaBody .editor-action')).toHaveCount(1);
+    await expect(page.locator('#cronogramaBody button.editor-action')).toBeHidden();
+  });
 });
 

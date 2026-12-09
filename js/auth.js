@@ -81,9 +81,40 @@ async function requireAdmin(user, redirect = 'app.html') {
 function isAdmin(r)  { return r === 'admin'; }
 function isEditor(r) { return ['admin', 'editor'].includes(r); }
 
+// ── Modo Visitante (somente leitura) ─────────────────────────
+const GUEST_STORAGE_KEY = 'sda-guest';
+
+function isGuestMode() {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(GUEST_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function enterGuestMode() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(GUEST_STORAGE_KEY, '1');
+    }
+  } catch { /* ignore */ }
+}
+
+function clearGuestMode() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(GUEST_STORAGE_KEY);
+    }
+  } catch { /* ignore */ }
+}
+
 // ── Sign-out ─────────────────────────────────────────────────
 async function doSignOut() {
-  await db.auth.signOut();
+  const wasGuest = isGuestMode();
+  clearGuestMode();
+  if (!wasGuest && db?.auth) {
+    await db.auth.signOut();
+  }
   window.location.href = 'index.html';
 }
 
@@ -214,6 +245,9 @@ if (typeof window !== 'undefined') {
   window.requireAdmin = requireAdmin;
   window.isAdmin = isAdmin;
   window.isEditor = isEditor;
+  window.isGuestMode = isGuestMode;
+  window.enterGuestMode = enterGuestMode;
+  window.clearGuestMode = clearGuestMode;
   window.doSignOut = doSignOut;
   window.showToast = showToast;
   window.escHtml = escHtml;

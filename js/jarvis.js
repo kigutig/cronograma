@@ -20,6 +20,11 @@ function initJarvis() {
   // Limpa chaves antigas que versões anteriores salvavam no navegador
   localStorage.removeItem('jarvis-groq-key');
 
+  // Visitantes não possuem acesso ao assistente de voz
+  if (typeof isGuestMode === 'function' && isGuestMode()) {
+    return;
+  }
+
   // Verifica suporte à Web Speech API
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {

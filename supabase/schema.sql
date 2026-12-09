@@ -105,10 +105,10 @@ DROP POLICY IF EXISTS "profiles_update_admin" ON public.profiles;
 CREATE POLICY "profiles_update_admin" ON public.profiles
   FOR UPDATE USING (public.get_user_role() = 'admin');
 
--- CRONOGRAMA
+-- CRONOGRAMA (leitura pública para modo visitante; escrita restrita a admin/editor)
 DROP POLICY IF EXISTS "cronograma_select" ON public.cronograma;
 CREATE POLICY "cronograma_select" ON public.cronograma
-  FOR SELECT USING (auth.role() = 'authenticated');
+  FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "cronograma_insert" ON public.cronograma;
 CREATE POLICY "cronograma_insert" ON public.cronograma
@@ -122,10 +122,10 @@ DROP POLICY IF EXISTS "cronograma_delete" ON public.cronograma;
 CREATE POLICY "cronograma_delete" ON public.cronograma
   FOR DELETE USING (public.get_user_role() = 'admin');
 
--- AGUARDANDO
+-- AGUARDANDO (leitura pública para modo visitante; escrita restrita a admin/editor)
 DROP POLICY IF EXISTS "aguardando_select" ON public.aguardando;
 CREATE POLICY "aguardando_select" ON public.aguardando
-  FOR SELECT USING (auth.role() = 'authenticated');
+  FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "aguardando_all" ON public.aguardando;
 CREATE POLICY "aguardando_all" ON public.aguardando

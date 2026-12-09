@@ -4,8 +4,8 @@
 
 let currentUser = null;
 let userProfile = null;
-let allRows = (typeof window !== 'undefined' && window.allRows) || [];
-let aguardandoList = (typeof window !== 'undefined' && window.aguardandoList) || [];
+let allRows = (typeof window !== 'undefined' && Array.isArray(window.allRows)) ? window.allRows : [];
+let aguardandoList = (typeof window !== 'undefined' && Array.isArray(window.aguardandoList)) ? window.aguardandoList : [];
 let editingRowId = null;
 let realtimeSub = null;
 let aguardandoSub = null;
@@ -15,13 +15,21 @@ const ARCHIVED_STATUS = ['Entregue', 'Concluído', 'Retirado', 'Cancelado'];
 
 // ── Inicializa app ───────────────────────────────────────────
 async function initApp() {
-  // Guarda de autenticação
-  currentUser = await requireAuth('index.html');
-  if (!currentUser) return;
-
-  userProfile = await getUserProfile(currentUser.id);
-  if (!userProfile || !userProfile.ativo) {
-    await db.auth.signOut();
+  // Guarda de autenticação (permite visitante somente leitura se ativado no login)
+  currentUser = await getCurrentUser();
+  if (currentUser) {
+    if (typeof clearGuestMode === 'function') clearGuestMode();
+    userProfile = await getUserProfile(currentUser.id);
+    if (!userProfile || !userProfile.ativo) {
+      await db.auth.signOut();
+      window.location.href = 'index.html';
+      return;
+    }
+  } else if (typeof isGuestMode === 'function' && isGuestMode()) {
+    currentUser = { id: 'guest', email: '', isGuest: true };
+    userProfile = { id: 'guest', nome: 'Visitante', email: '', papel: 'viewer', ativo: true, isGuest: true };
+    if (typeof window !== 'undefined') window.userProfile = userProfile;
+  } else {
     window.location.href = 'index.html';
     return;
   }
@@ -37,7 +45,9 @@ async function initApp() {
 // ── Header ────────────────────────────────────────────────────
 function renderUserHeader() {
   document.getElementById('userName').textContent = userProfile.nome || userProfile.email;
-  document.getElementById('userRoleBadge').textContent = ROLE_LABELS[userProfile.papel] || userProfile.papel;
+  document.getElementById('userRoleBadge').textContent = userProfile.isGuest
+    ? 'Visitante'
+    : (ROLE_LABELS[userProfile.papel] || userProfile.papel);
   document.getElementById('userRoleBadge').className = `badge badge-${userProfile.papel}`;
 
   // Mostra link admin
@@ -50,12 +60,16 @@ function renderUserHeader() {
 function setupPermissions() {
   const canEdit = isEditor(userProfile?.papel || window.userProfile?.papel || 'viewer');
   const canDelete = isAdmin(userProfile?.papel || window.userProfile?.papel || 'viewer');
+  const isGuest = Boolean(userProfile?.isGuest || window.userProfile?.isGuest);
 
   document.querySelectorAll('.editor-action').forEach(el => {
     el.style.display = canEdit ? '' : 'none';
   });
   document.querySelectorAll('.admin-action').forEach(el => {
     el.style.display = canDelete ? '' : 'none';
+  });
+  document.querySelectorAll('.jarvis-btn-wrap').forEach(el => {
+    el.style.display = isGuest ? 'none' : '';
   });
 }
 
@@ -258,7 +272,9 @@ function renderAguardando() {
   const list = document.getElementById('aguardandoList');
   const empty = document.getElementById('aguardandoEmpty');
   const canEdit = isEditor(userProfile?.papel || window.userProfile?.papel || 'viewer');
-  const items = aguardandoList?.length ? aguardandoList : (window.aguardandoList || []);
+  const items = (Array.isArray(aguardandoList) && aguardandoList.length)
+    ? aguardandoList
+    : (Array.isArray(window.aguardandoList) ? window.aguardandoList : []);
 
   if (!items || items.length === 0) {
     list.innerHTML = '';
@@ -578,7 +594,9 @@ function openViewModal(id) {
 
 // ── Modal de detalhes: Aguardando ────────────────────────────
 function openViewAguardando(id) {
-  const items = aguardandoList?.length ? aguardandoList : (window.aguardandoList || []);
+  const items = (Array.isArray(aguardandoList) && aguardandoList.length)
+    ? aguardandoList
+    : (Array.isArray(window.aguardandoList) ? window.aguardandoList : []);
   const item = items.find(i => i.id === id);
   if (!item) return;
   _viewingId = id;

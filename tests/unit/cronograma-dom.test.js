@@ -86,6 +86,13 @@ describe('Unit Tests: Cronograma DOM e Funções (cronograma.js)', () => {
     expect(document.getElementById('aguardandoCount').textContent).toBe('1');
   });
 
+  it('renderAguardando() não deve falhar quando window.aguardandoList for um elemento DOM (colisão de id)', () => {
+    window.aguardandoList = document.getElementById('aguardandoList');
+    expect(() => window.renderAguardando()).not.toThrow();
+    expect(document.getElementById('aguardandoEmpty').style.display).toBe('flex');
+    expect(document.getElementById('aguardandoCount').textContent).toBe('0');
+  });
+
   it('openAddModal() e resetForm() devem limpar e preparar os campos', () => {
     window.openAddModal('7000', 'Cliente Novo', 'ag123');
     expect(document.getElementById('modalTitle').textContent).toBe('Novo Registro');
